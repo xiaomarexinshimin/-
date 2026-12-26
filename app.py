@@ -794,7 +794,8 @@ def main():
     global DB_PATH
     parser = argparse.ArgumentParser(description="二手教材漂流站")
     parser.add_argument("--host", default="127.0.0.1", help="监听地址，默认仅本机；0.0.0.0 让同一 WiFi 的其他设备访问")
-    parser.add_argument("--port", type=int, default=8000, help="端口，默认 8000")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")),
+                        help="端口，默认 8000；云端会用环境变量 PORT 覆盖")
     parser.add_argument("--db", default=DEFAULT_DB, help="数据库文件路径")
     parser.add_argument("--reset-password", nargs=2, metavar=("昵称", "新密码"),
                         help="重置某个账号的密码后退出，用于忘记密码")
@@ -802,6 +803,13 @@ def main():
     args = parser.parse_args()
 
     DB_PATH = os.path.abspath(args.db)
+    _parent = os.path.dirname(DB_PATH)
+    if _parent and not os.path.isdir(_parent):
+        try:
+            os.makedirs(_parent, exist_ok=True)
+            print(f"已创建数据目录：{_parent}")
+        except OSError as e:
+            print(f"警告：无法创建数据目录 {_parent}：{e}")
     init_db(DB_PATH)
 
     with connect() as conn:
